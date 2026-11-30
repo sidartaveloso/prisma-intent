@@ -33,7 +33,7 @@
 		"@prisma-intent/core": "workspace:*",
 		"mdast-util-directive": "^3.2.1",
 		"mdast-util-from-markdown": "^2.1.0",
-		"mdast-util-to-markdown": "^2.2.4",
+		"mdast-util-to-markdown": "^2.2.5",
 		"micromark-extension-directive": "^4.0.0",
 		"micromark-util-decode-string": "^2.0.1"
 	},
