@@ -18,7 +18,7 @@ O pacote é especialização do PRISMA Intent e monta sobre o `Consumidor` do co
 - `estrutura-de-modulos.md` e `typestate-handles.md`, em `@devix-tecnologia/padroes`.
 
 ## Scope
-- **O pacote novo** (nome a decidir por Sidarta Veloso; a sugestão é `@prisma-intent/elenco`) no padrão de módulos: `.types.ts`, `.ts`, `.test.ts`, `.test-d.ts`, `.fixtures.ts` e `index.ts`. Com `type`, nunca `interface`, e parâmetros nomeados.
+- **O pacote novo** (nome a decidir por Sidarta Veloso; a sugestão é `@prisma-intent/elenco`) no padrão de módulos: `.types.ts`, `.ts`, `.test.ts`, `.test-d.ts`, `.fixtures.ts` e `index.ts`. Com parâmetros nomeados, no padrão do core.
 - **`Arquetipo`:**
   - id estável e nome de exemplo;
   - o `Consumidor` do core;
@@ -58,4 +58,3 @@ O pacote é especialização do PRISMA Intent e monta sobre o `Consumidor` do co
 Pacote: a registrar no início da task.
 
 - Criada com `taskin new` em 01/12/2026, a pedido de Sidarta Veloso.
-- O core usa `interface`. Este pacote usa `type`, que é a regra dos projetos de Sidarta Veloso; alinhar o core é outra demanda.
