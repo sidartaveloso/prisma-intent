@@ -1,6 +1,6 @@
 # 🧩 Task 018 — Fluxo de git com staging: develop, staging e main
 
-- Status: in-review
+- Status: done
 - Type: chore
 - Assignee: sidartaveloso
 
