@@ -170,6 +170,26 @@ pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
+### Branches
+
+O repositório segue o fluxo de git do taskin, com três branches:
+
+| Branch | O que é | Como se escreve nela |
+| --- | --- | --- |
+| `develop` | Integração, com o histórico do dia a dia. | A branch da task (`feat/task-NNN`, `fix/task-NNN`) entra por merge commit, depois da revisão. |
+| `staging` | O que vai ser lançado: um commit por task. | Promoção: `git cherry-pick -m 1` do merge da task na `develop`, com a mensagem final e a tag `task-NNN`. |
+| `main` | O que foi lançado. É a branch padrão no GitHub. | Lançamento: recebe a `staging` por fast-forward. |
+
+- A `develop` e a `staging` nunca se mesclam uma na outra.
+- Mantenedores não abrem PR: integram na `develop` e só quem lança escreve na
+  `staging` e na `main`. Quem vem de fora abre o PR do próprio fork **para a
+  `develop`**.
+- **O commit de versão volta.** No push da `main`, o changesets abre o PR de
+  versão, e o merge dele grava na `main` as versões e os changelogs. Depois da
+  publicação, a `staging` avança até a `main` por fast-forward e a `main` é
+  mesclada na `develop`. Sem isso, o próximo lançamento não é fast-forward e a
+  `develop` fica com versões antigas.
+
 Tudo neste repositório é público: exemplos e testes usam dados fictícios, e o
 gitleaks confere segredos e dados pessoais em cada commit. Encontrou algo que não
 deveria estar aqui? Veja o [SECURITY.md](SECURITY.md).
