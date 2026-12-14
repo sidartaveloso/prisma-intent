@@ -11,7 +11,7 @@ O README da raiz abre sem imagem. Os outros repositórios de Sidarta abrem com u
 - [x] (A) `docs/banner.png` existe: PNG de 1280 × 420 px, com canal alfa e os cantos arredondados transparentes (teste)
 - [x] (A) O README da raiz abre com o banner, por caminho relativo (teste)
 - [x] (A) O banner tem fonte versionada (`docs/banner.svg`) e um comando que gera o PNG a partir dela
-- [x] (A) O banner não traz nome, marca ou logotipo de terceiro; o texto é o nome do produto, a frase do README e os seis verbos
+- [x] (A) O banner não traz nome, marca ou logotipo de terceiro; o texto é o nome do produto, a frase do README e as óticas por destinatário
 - [x] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
 - [ ] (C) Sidarta Veloso aprova o desenho do banner
 
@@ -22,7 +22,7 @@ O README da raiz abre sem imagem. Os outros repositórios de Sidarta abrem com u
 - [x] Teste do banner e do README
 
 ## Notes
-O desenho segue o material de apresentação do PRISMA que Sidarta mostrou em 13/12/2026: fundo claro, laranja de destaque, texto escuro, cartões de borda fina e passos numerados. O prisma recebe a intenção e a abre nos seis verbos do README; embaixo, os quatro passos da frase do README (intenção, tipos, execução, validação).
+O desenho segue o material de apresentação do PRISMA que Sidarta mostrou em 13/12/2026: fundo claro, laranja de destaque, texto escuro, cartões de borda fina e passos numerados. O prisma recebe a mesma verdade e a abre em várias óticas, cada uma adequada a um destinatário, pessoa ou agente (correção de Sidarta em 13/12/2026: a primeira versão abria nos seis verbos). Os destinatários do banner são genéricos, sem especialização: quem decide, quem avalia, quem executa, quem aprende, o agente de IA e o buscador. Embaixo, quatro passos: fatos, intenção, ótica e validação.
 
 - `docs/banner.svg` é a fonte, escrita à mão. `pnpm banner` gera o PNG com o `rsvg-convert` (librsvg), que precisa estar instalado, e usa a Helvetica Neue da máquina; noutra fonte o texto muda de largura.
 - O teste é `pnpm verificar:banner` (`scripts/verificar-banner.ts`), que roda dentro do `pnpm lint`: a raiz não tem pacote de testes, e o `pnpm test` do turbo só vê os pacotes. Ele confere a primeira linha do README, o caminho relativo, o tamanho, o canal alfa e o canto transparente. Um PNG sem transparência foi posto no lugar para ver a verificação falhar.
