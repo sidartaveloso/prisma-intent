@@ -34,7 +34,7 @@ Decisões pedidas pela task:
 - **De onde vem o tipo da parte.** De um registro próprio de partes, com a mesma forma do registro de tipos do core (`RegistroDeTipos`, feito com `registrarTipos`), passado como terceiro argumento de `lerMarcacao`. Tipo de tag não abre parte, e tipo de parte não marca trecho. Com um registro só não haveria como dizer que forma cada tipo aceita sem um campo novo em `TipoDeElemento`, e todo texto com `:::tipo` no começo da linha mudaria de leitura. O core não mudou.
 - **Como os atributos se ligam a `IntencaoDaParte`.** São atributos comuns do registro de partes, declarados por quem registra o tipo, com os nomes `natureza` (`persuasiva` ou `funcional`), `sentimento`, `acao`, `proposito` e `criterio` (o `criterioDeSucesso`). O registro confere o nome, o valor enumerado e a presença (`obrigatoria_quando` exprime que `acao` é exigida quando há `natureza`). O que depende do valor de `natureza` (a persuasiva sem critério, a funcional com ele) o registro não exprime: fica para quem monta a `IntencaoDaParte` a partir dos atributos, na task-019. O `@prisma-intent/tags` não conhece esses nomes; eles estão no registro dos testes e no README.
 
-Escolhas da implementação, a confirmar:
+Escolhas da implementação, aprovadas por Sidarta Veloso em 13/12/2026, com os nomes acima:
 
 1. Toda parte tem `#id`, como toda tag: é a chave pela qual o modelo do documento (task-019) reconhece a parte.
 2. O resultado da leitura guarda as duas visões: `conteudo`, a árvore que a escrita recebe, em que parte mal aninhada não tem como existir; e `trechos` e `pedacos`, a sequência do documento inteiro, com cada `ParteLida` dizendo a faixa de pedaços que envolve.

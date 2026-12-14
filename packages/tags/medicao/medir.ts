@@ -8,6 +8,10 @@
  * e escreve só a forma simples, sem escape nem conferência: ela dá a ordem de
  * grandeza do que se paga pelo padrão.
  *
+ * A segunda tabela mede o mesmo texto dividido em partes (task-021): um livro
+ * que envolve capítulos de oito tags cada, lido com o registro de partes e
+ * escrito de volta. A razão compara com o texto sem partes, do mesmo tamanho.
+ *
  *   pnpm --filter @prisma-intent/tags medir            imprime a tabela
  *   pnpm --filter @prisma-intent/tags medir --gravar   grava em medicao/resultados.md
  */
@@ -17,6 +21,7 @@ import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { escreverMarcacao, lerMarcacao } from "../src/index.ts";
 import { tipos } from "../test/catalogo.ts";
+import { partesDoLivro } from "../test/livro.ts";
 
 const TAMANHOS = [
 	{ nome: "1 KB", bytes: 1_024, amostras: 301 },
@@ -45,6 +50,19 @@ function gerarTexto(bytes: number): string {
 		if (++i % 8 === 0) texto += "\n\n";
 	}
 	return texto;
+}
+
+/** O mesmo texto, com um capítulo a cada oito tags, dentro de um livro. */
+function gerarTextoComPartes(bytes: number): string {
+	let texto = "::::livro{#livro}\n";
+	let i = 0;
+	while (Buffer.byteLength(texto) < bytes) {
+		if (i % 8 === 0) texto += `:::capitulo{#c${i / 8}}\n`;
+		const tag = TAGS[i % TAGS.length] ?? "";
+		texto += `${PROSA.slice(0, Math.max(8, 69 - tag.length))}${tag} `;
+		if (++i % 8 === 0) texto += "\n:::\n\n";
+	}
+	return `${texto}${i % 8 === 0 ? "" : "\n:::\n"}::::`;
 }
 
 /** Referência: expressão regular própria, sem escape nem conferência. */
@@ -78,6 +96,13 @@ function idaEVoltaPelaMarcacao(texto: string): string {
 	return escreverMarcacao(lido.trechos);
 }
 
+function idaEVoltaComPartes(texto: string): string {
+	const lido = lerMarcacao(texto, tipos, partesDoLivro);
+	if (lido.resultado !== "lido")
+		throw new Error(`texto da medição recusado: ${lido.falhas[0].falha}`);
+	return escreverMarcacao(lido.conteudo);
+}
+
 function mediana(medir: () => void, amostras: number): number {
 	medir(); // aquece
 	const tempos: number[] = [];
@@ -108,9 +133,24 @@ const tabela = [
 	"| --- | ---: | ---: | ---: | ---: | ---: |",
 	...linhas,
 ].join("\n");
+const linhasComPartes = TAMANHOS.map(({ nome, bytes, amostras }) => {
+	const texto = gerarTextoComPartes(bytes);
+	const semPartes = gerarTexto(bytes);
+	const tags = texto.match(TAG_SIMPLES)?.length ?? 0;
+	const partes = texto.match(/^:{3,}\p{L}/gmu)?.length ?? 0;
+	const comPartes = mediana(() => idaEVoltaComPartes(texto), amostras);
+	const marcacao = mediana(() => idaEVoltaPelaMarcacao(semPartes), amostras);
+	return `| ${nome} | ${tags} | ${partes} | ${amostras} | ${formatar(comPartes)} | ${formatar(marcacao)} | ${(comPartes / marcacao).toFixed(2).replace(".", ",")}× |`;
+});
+
+const tabelaComPartes = [
+	"| Tamanho | Tags | Partes | Amostras | Ler e escrever com partes (mediana) | Sem partes (mediana) | Razão |",
+	"| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+	...linhasComPartes,
+].join("\n");
 const ambiente = `${cpus()[0]?.model ?? "processador desconhecido"}, Node ${process.version}, ${process.platform}`;
 
-console.log(`${ambiente}\n\n${tabela}`);
+console.log(`${ambiente}\n\n${tabela}\n\n${tabelaComPartes}`);
 
 if (process.argv.includes("--gravar")) {
 	const data = new Date().toISOString().slice(0, 10);
@@ -130,6 +170,14 @@ Crescimento mais que linear com o tamanho, ou razão bem acima da registrada, pe
 - Ambiente: ${ambiente}
 
 ${tabela}
+
+## Com partes
+
+O mesmo texto dividido em partes: um livro que envolve um capítulo a cada oito tags, lido com o
+registro de partes e escrito de volta. A razão compara com o texto sem partes do mesmo tamanho,
+medido na mesma rodada.
+
+${tabelaComPartes}
 `,
 	);
 	console.log("\ngravado em medicao/resultados.md");
