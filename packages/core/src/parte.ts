@@ -3,9 +3,9 @@
  *
  * A tag diz o que um trecho é. A parte diz para que um pedaço do documento
  * existe e como se sabe que cumpriu: a motivação, a intenção, a informação que
- * ela promete carregar e o fato sem o qual não pode existir. A conferência
- * devolve, parte por parte, se a intenção foi cumprida, não foi ou está por
- * confirmar.
+ * ela promete carregar, a que ela não pode revelar e o fato sem o qual não
+ * pode existir. A conferência devolve, parte por parte, se a intenção foi
+ * cumprida, não foi ou está por confirmar.
  *
  * Aqui fica só a forma. Declarar as partes de um documento, somar a intenção
  * da parte interna à da externa e conferir contra as tags do texto moram fora
@@ -45,33 +45,50 @@ export type IntencaoFuncional = {
 export type IntencaoDaParte = IntencaoPersuasiva | IntencaoFuncional;
 
 /**
- * Um dado que a parte promete carregar: um tipo do registro, ou um atributo
- * que esse tipo declara.
+ * Um dado do registro de tipos: um tipo, ou um atributo que esse tipo declara.
  *
  * Os literais do registro são preservados: apontar para tipo ou atributo que o
  * registro não tem não compila.
  *
  * @example
- * type Prometida = InformacaoPrometida<typeof tipos>;
- * const autor: Prometida = { alcance: "tipo", tipo: "pessoa" };
- * const papel: Prometida = { alcance: "atributo", tipo: "pessoa", atributo: "papel" };
+ * type Informacao = InformacaoDoRegistro<typeof tipos>;
+ * const autor: Informacao = { alcance: "tipo", tipo: "pessoa" };
+ * const papel: Informacao = { alcance: "atributo", tipo: "pessoa", atributo: "papel" };
  */
-export type InformacaoPrometida<
+export type InformacaoDoRegistro<
 	TTipos extends RegistroDeTipos = RegistroDeTipos,
 > = {
 	[K in keyof TTipos & string]:
 		| {
-				/** Basta o texto da parte ter uma tag do tipo. */
+				/** Qualquer tag do tipo. */
 				alcance: "tipo";
 				tipo: K;
 		  }
 		| {
-				/** A tag do tipo precisa trazer o atributo. */
+				/** A tag do tipo que traz o atributo. */
 				alcance: "atributo";
 				tipo: K;
 				atributo: keyof TTipos[K]["atributos"] & string;
 		  };
 }[keyof TTipos & string];
+
+/**
+ * Um dado que a parte promete carregar. Cumpre quando o texto da parte tem a
+ * tag do tipo, ou a tag do tipo com o atributo.
+ */
+export type InformacaoPrometida<
+	TTipos extends RegistroDeTipos = RegistroDeTipos,
+> = InformacaoDoRegistro<TTipos>;
+
+/**
+ * Um dado que a parte não pode revelar. Descumpre quando o texto da parte tem
+ * a tag do tipo, ou a tag do tipo com o atributo.
+ *
+ * É mais estreita que `Interno` e que a regra de integridade: o dado pode
+ * aparecer no documento, só não nesta parte.
+ */
+export type InformacaoVedada<TTipos extends RegistroDeTipos = RegistroDeTipos> =
+	InformacaoDoRegistro<TTipos>;
 
 /** O fato externo sem o qual a parte não pode existir. */
 export type PrecondicaoDaParte =
@@ -84,7 +101,7 @@ export type PrecondicaoDaParte =
 
 /**
  * A parte de um documento: por que existe, para que existe, o que promete
- * carregar e do que depende.
+ * carregar, o que não pode revelar e do que depende.
  *
  * @example
  * const prefacio: ParteDeDocumento<typeof tipos> = {
@@ -99,6 +116,7 @@ export type PrecondicaoDaParte =
  *     { alcance: "tipo", tipo: "data" },
  *     { alcance: "atributo", tipo: "pessoa", atributo: "papel" },
  *   ],
+ *   informacaoVedada: [{ alcance: "tipo", tipo: "desfecho" }],
  *   precondicao: "dispensada",
  * };
  */
@@ -109,7 +127,25 @@ export type ParteDeDocumento<TTipos extends RegistroDeTipos = RegistroDeTipos> =
 		intencao: IntencaoDaParte;
 		/** O que a parte promete carregar. Sem promessa de dado, a lista é vazia. */
 		informacao: readonly InformacaoPrometida<TTipos>[];
+		/** O que a parte não pode revelar. Sem vedação, a lista é vazia. */
+		informacaoVedada: readonly InformacaoVedada<TTipos>[];
 	} & PrecondicaoDaParte;
+
+/**
+ * Por que a parte não cumpriu: o prometido que falta, ou o vedado que
+ * apareceu.
+ */
+export type Descumprimento<TTipos extends RegistroDeTipos = RegistroDeTipos> =
+	| {
+			/** A parte prometeu e o texto não tem. */
+			descumprimento: "falta";
+			informacao: InformacaoPrometida<TTipos>;
+	  }
+	| {
+			/** A parte não podia revelar e o texto tem. */
+			descumprimento: "excede";
+			informacao: InformacaoVedada<TTipos>;
+	  };
 
 /**
  * O que a conferência diz da intenção de uma parte.
@@ -117,15 +153,16 @@ export type ParteDeDocumento<TTipos extends RegistroDeTipos = RegistroDeTipos> =
  * `a_confirmar` é um valor, como em `Certeza`: a conferência que ainda não
  * sabe diz que não sabe, e por quê, em vez de escolher um dos outros dois.
  *
- * `TFalta` é o que pode faltar. O padrão é a informação prometida; quem
- * confere outra coisa fornece o próprio tipo.
+ * `TDescumprimento` é o que pode ter dado errado. O padrão é o que falta e o
+ * que excede, contra o registro; quem confere outra coisa fornece o próprio
+ * tipo.
  */
-export type ResultadoDaConferencia<TFalta = InformacaoPrometida> =
+export type ResultadoDaConferencia<TDescumprimento = Descumprimento> =
 	| { estado: "cumprida" }
 	| {
 			estado: "nao_cumprida";
-			/** O que a parte prometeu e não está no texto. */
-			falta: PeloMenosUm<TFalta>;
+			/** O que falta e o que excede. */
+			descumprimentos: PeloMenosUm<TDescumprimento>;
 	  }
 	| {
 			estado: "a_confirmar";

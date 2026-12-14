@@ -6,8 +6,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	type Descumprimento,
 	type GarantirExaustividade,
 	type InformacaoPrometida,
+	type InformacaoVedada,
 	type IntencaoDaParte,
 	type IntencaoPersuasiva,
 	type ParteDeDocumento,
@@ -15,7 +17,7 @@ import {
 	registrarTipos,
 } from "../src/index.ts";
 
-/** Um livro fictício: quem assina o prefácio e quando. */
+/** Um livro fictício: quem assina o prefácio, quando, e o desfecho que ele guarda. */
 const tipos = registrarTipos({
 	pessoa: {
 		nome: "Pessoa",
@@ -38,9 +40,17 @@ const tipos = registrarTipos({
 		declaracao: "dispensada",
 		atributos: {},
 	},
+	desfecho: {
+		nome: "Desfecho",
+		descricao: "Como a história termina.",
+		formaDoId: "^[a-z_]+$",
+		declaracao: "exigida",
+		atributos: {},
+	},
 });
 
 type Prometida = InformacaoPrometida<typeof tipos>;
+type Vedada = InformacaoVedada<typeof tipos>;
 
 test("a intenção é persuasiva ou funcional, e só a funcional tem critério de sucesso", () => {
 	const persuasiva: IntencaoDaParte = {
@@ -137,7 +147,27 @@ test("a informação prometida aponta para tipo e atributo do registro", () => {
 	assert.ok(tipoDeFora && atributoDeFora && atributoDeOutroTipo && semAtributo);
 });
 
-test("a parte leva motivação, intenção, informação prometida e pré-condição", () => {
+test("a informação vedada aponta para o mesmo registro", () => {
+	const desfecho: Vedada = { alcance: "tipo", tipo: "desfecho" };
+	const papel: Vedada = {
+		alcance: "atributo",
+		tipo: "pessoa",
+		atributo: "papel",
+	};
+	// @ts-expect-error: o registro não tem o tipo "editora"
+	const tipoDeFora: Vedada = { alcance: "tipo", tipo: "editora" };
+	const atributoDeFora: Vedada = {
+		alcance: "atributo",
+		tipo: "desfecho",
+		// @ts-expect-error: "desfecho" não declara atributo nenhum
+		atributo: "papel",
+	};
+	assert.equal(desfecho.tipo, "desfecho");
+	assert.equal(papel.tipo, "pessoa");
+	assert.ok(tipoDeFora && atributoDeFora);
+});
+
+test("a parte leva motivação, intenção, informação prometida, informação vedada e pré-condição", () => {
 	const prefacio: ParteDeDocumento<typeof tipos> = {
 		motivacao: "Quem abre o livro decide aqui se segue lendo.",
 		intencao: {
@@ -150,6 +180,7 @@ test("a parte leva motivação, intenção, informação prometida e pré-condi�
 			{ alcance: "tipo", tipo: "data" },
 			{ alcance: "atributo", tipo: "pessoa", atributo: "papel" },
 		],
+		informacaoVedada: [{ alcance: "tipo", tipo: "desfecho" }],
 		precondicao: "exigida",
 		fatoExterno: "Alguém aceitou escrever o prefácio.",
 	};
@@ -161,6 +192,7 @@ test("a parte leva motivação, intenção, informação prometida e pré-condi�
 			acao: "Seguir para o primeiro capítulo.",
 		},
 		informacao: [],
+		informacaoVedada: [],
 		precondicao: "dispensada",
 	};
 	// @ts-expect-error: a pré-condição exigida diz qual é o fato externo
@@ -168,12 +200,14 @@ test("a parte leva motivação, intenção, informação prometida e pré-condi�
 		motivacao: "x",
 		intencao: { natureza: "persuasiva", sentimento: "s", acao: "a" },
 		informacao: [],
+		informacaoVedada: [],
 		precondicao: "exigida",
 	};
 	const fatoSemExigencia: ParteDeDocumento<typeof tipos> = {
 		motivacao: "x",
 		intencao: { natureza: "persuasiva", sentimento: "s", acao: "a" },
 		informacao: [],
+		informacaoVedada: [],
 		precondicao: "dispensada",
 		// @ts-expect-error: pré-condição dispensada não tem fato externo
 		fatoExterno: "y",
@@ -183,49 +217,92 @@ test("a parte leva motivação, intenção, informação prometida e pré-condi�
 		intencao: { natureza: "persuasiva", sentimento: "s", acao: "a" },
 		// @ts-expect-error: a parte não promete tipo que o registro não tem
 		informacao: [{ alcance: "tipo", tipo: "editora" }],
+		informacaoVedada: [],
 		precondicao: "dispensada",
 	};
 	// @ts-expect-error: não há parte sem intenção
 	const semIntencao: ParteDeDocumento<typeof tipos> = {
 		motivacao: "x",
 		informacao: [],
+		informacaoVedada: [],
+		precondicao: "dispensada",
+	};
+	const vedacaoDeFora: ParteDeDocumento<typeof tipos> = {
+		motivacao: "x",
+		intencao: { natureza: "persuasiva", sentimento: "s", acao: "a" },
+		informacao: [],
+		// @ts-expect-error: a parte não veda tipo que o registro não tem
+		informacaoVedada: [{ alcance: "tipo", tipo: "editora" }],
+		precondicao: "dispensada",
+	};
+	// @ts-expect-error: a parte sem vedação diz que a lista é vazia
+	const semVedacao: ParteDeDocumento<typeof tipos> = {
+		motivacao: "x",
+		intencao: { natureza: "persuasiva", sentimento: "s", acao: "a" },
+		informacao: [],
 		precondicao: "dispensada",
 	};
 	// a parte de um registro serve onde não se conhece o registro
 	const qualquer: ParteDeDocumento = prefacio;
 	assert.equal(prefacio.informacao.length, 2);
+	assert.equal(prefacio.informacaoVedada.length, 1);
 	assert.equal(dedicatoria.informacao.length, 0);
 	assert.equal(qualquer.intencao.natureza, "funcional");
 	assert.ok(semFato && fatoSemExigencia && promessaDeFora && semIntencao);
+	assert.ok(vedacaoDeFora && semVedacao);
 });
 
-test("a conferência devolve cumprida, não cumprida com o que falta ou a confirmar com o porquê", () => {
-	type Resultado = ResultadoDaConferencia<Prometida>;
+test("a conferência devolve cumprida, não cumprida com o que falta e o que excede, ou a confirmar com o porquê", () => {
+	type Resultado = ResultadoDaConferencia<Descumprimento<typeof tipos>>;
 	const cumprida: Resultado = { estado: "cumprida" };
 	const naoCumprida: Resultado = {
 		estado: "nao_cumprida",
-		falta: [{ alcance: "tipo", tipo: "data" }],
+		descumprimentos: [
+			{
+				descumprimento: "falta",
+				informacao: { alcance: "tipo", tipo: "data" },
+			},
+			{
+				descumprimento: "excede",
+				informacao: { alcance: "tipo", tipo: "desfecho" },
+			},
+		],
 	};
 	const aConfirmar: Resultado = {
 		estado: "a_confirmar",
 		porque: "A intenção persuasiva espera o parecer de quem avalia.",
 	};
-	const semFalta: Resultado = {
+	const semDescumprimento: Resultado = {
 		estado: "nao_cumprida",
-		// @ts-expect-error: não cumprida diz ao menos uma coisa que falta
-		falta: [],
+		// @ts-expect-error: não cumprida diz ao menos um descumprimento
+		descumprimentos: [],
 	};
 	// @ts-expect-error: a confirmar diz por quê
 	const semPorque: Resultado = { estado: "a_confirmar" };
-	const cumpridaComFalta: Resultado = {
+	const cumpridaComDescumprimento: Resultado = {
 		estado: "cumprida",
-		// @ts-expect-error: cumprida não tem o que falta
-		falta: [{ alcance: "tipo", tipo: "data" }],
+		// @ts-expect-error: cumprida não tem descumprimento
+		descumprimentos: [
+			{
+				descumprimento: "falta",
+				informacao: { alcance: "tipo", tipo: "data" },
+			},
+		],
 	};
-	const faltaDeFora: Resultado = {
+	const deFora: Resultado = {
 		estado: "nao_cumprida",
-		// @ts-expect-error: o que falta sai do registro
-		falta: [{ alcance: "tipo", tipo: "editora" }],
+		descumprimentos: [
+			{
+				descumprimento: "excede",
+				// @ts-expect-error: o que excede sai do registro
+				informacao: { alcance: "tipo", tipo: "editora" },
+			},
+		],
+	};
+	const semMotivo: Resultado = {
+		estado: "nao_cumprida",
+		// @ts-expect-error: o descumprimento diz se falta ou se excede
+		descumprimentos: [{ informacao: { alcance: "tipo", tipo: "data" } }],
 	};
 
 	const resumir = (resultado: Resultado): string => {
@@ -233,7 +310,9 @@ test("a conferência devolve cumprida, não cumprida com o que falta ou a confir
 			case "cumprida":
 				return "cumprida";
 			case "nao_cumprida":
-				return `falta ${resultado.falta.map((item) => item.tipo).join(", ")}`;
+				return resultado.descumprimentos
+					.map((item) => `${item.descumprimento} ${item.informacao.tipo}`)
+					.join(", ");
 			case "a_confirmar":
 				return resultado.porque;
 			default: {
@@ -243,19 +322,25 @@ test("a conferência devolve cumprida, não cumprida com o que falta ou a confir
 		}
 	};
 	assert.equal(resumir(cumprida), "cumprida");
-	assert.equal(resumir(naoCumprida), "falta data");
+	assert.equal(resumir(naoCumprida), "falta data, excede desfecho");
 	assert.match(resumir(aConfirmar), /parecer/);
-	assert.ok(semFalta && semPorque && cumpridaComFalta && faltaDeFora);
+	assert.ok(semDescumprimento && semPorque && cumpridaComDescumprimento);
+	assert.ok(deFora && semMotivo);
 });
 
-test("o que falta pode ser outro tipo, de quem confere outra coisa", () => {
-	const resultado: ResultadoDaConferencia<"parecer"> = {
+test("o descumprimento pode ser outro tipo, de quem confere outra coisa", () => {
+	const resultado: ResultadoDaConferencia<"parecer_contrario"> = {
 		estado: "nao_cumprida",
-		falta: ["parecer"],
+		descumprimentos: ["parecer_contrario"],
 	};
 	const semParametro: ResultadoDaConferencia = {
 		estado: "nao_cumprida",
-		falta: [{ alcance: "atributo", tipo: "pessoa", atributo: "papel" }],
+		descumprimentos: [
+			{
+				descumprimento: "falta",
+				informacao: { alcance: "atributo", tipo: "pessoa", atributo: "papel" },
+			},
+		],
 	};
 	assert.equal(resultado.estado, "nao_cumprida");
 	assert.equal(semParametro.estado, "nao_cumprida");

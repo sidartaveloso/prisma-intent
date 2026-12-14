@@ -50,7 +50,7 @@ vocabulário sem devolver dependência para cá.
 | `Premissa`, `DecisaoRegistrada` | Com que valor se trabalha antes de decidir, e quem decidiu? |
 | `Interno`, `ConteudoRenderizavel` | O que nunca chega a uma saída, e como isso se confere? |
 | `Tag`, `RegistroDeTipos` | O que é este trecho do texto? |
-| `ParteDeDocumento`, `IntencaoDaParte` | Para que esta parte do documento existe, e o que ela promete carregar? |
+| `ParteDeDocumento`, `IntencaoDaParte` | Para que esta parte do documento existe, o que ela promete carregar e o que não pode revelar? |
 | `ResultadoDaConferencia` | A parte cumpriu o que prometeu? |
 
 ## Modelagem
@@ -77,9 +77,9 @@ exige.
 
 ```ts
 import {
+	type Descumprimento,
 	type ParteDeDocumento,
 	type ResultadoDaConferencia,
-	type InformacaoPrometida,
 	registrarTipos,
 } from "@prisma-intent/core";
 
@@ -105,6 +105,13 @@ const tipos = registrarTipos({
 		declaracao: "dispensada",
 		atributos: {},
 	},
+	desfecho: {
+		nome: "Desfecho",
+		descricao: "Como a história termina.",
+		formaDoId: "^[a-z_]+$",
+		declaracao: "exigida",
+		atributos: {},
+	},
 });
 
 const prefacio: ParteDeDocumento<typeof tipos> = {
@@ -120,20 +127,30 @@ const prefacio: ParteDeDocumento<typeof tipos> = {
 		{ alcance: "atributo", tipo: "pessoa", atributo: "papel" },
 		// { alcance: "tipo", tipo: "editora" } não compila: o registro não tem o tipo
 	],
+	informacaoVedada: [{ alcance: "tipo", tipo: "desfecho" }],
 	precondicao: "exigida",
 	fatoExterno: "Alguém aceitou escrever o prefácio.",
 };
 
-const resultado: ResultadoDaConferencia<InformacaoPrometida<typeof tipos>> = {
+const resultado: ResultadoDaConferencia<Descumprimento<typeof tipos>> = {
 	estado: "nao_cumprida",
-	falta: [{ alcance: "tipo", tipo: "data" }],
+	descumprimentos: [
+		{ descumprimento: "falta", informacao: { alcance: "tipo", tipo: "data" } },
+		{ descumprimento: "excede", informacao: { alcance: "tipo", tipo: "desfecho" } },
+	],
 };
 ```
 
-A informação prometida aponta para o registro de tipos: um tipo (basta a parte
-ter uma tag dele) ou um atributo que o tipo declara. O resultado da conferência
-tem três valores: `cumprida`; `nao_cumprida`, com o que falta; e `a_confirmar`,
-com o porquê. Como em `Certeza`, o que ainda não se sabe é um valor.
+A informação prometida e a vedada apontam para o registro de tipos: um tipo
+(qualquer tag dele) ou um atributo que o tipo declara. A prometida é o que a
+parte tem de carregar; a vedada é o que ela não pode revelar. A vedação é da
+parte: o dado pode aparecer noutro ponto do documento, diferente de `Interno`,
+que nunca chega a saída nenhuma.
+
+O resultado da conferência tem três valores: `cumprida`; `nao_cumprida`, com o
+que falta (prometido e ausente) e o que excede (vedado e presente); e
+`a_confirmar`, com o porquê. Como em `Certeza`, o que ainda não se sabe é um
+valor.
 
 O core traz só a forma. Declarar as partes de um documento e conferir a intenção
 contra o texto é de quem depende dele.
