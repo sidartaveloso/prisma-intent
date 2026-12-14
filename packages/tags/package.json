@@ -1,7 +1,7 @@
 {
 	"name": "@prisma-intent/tags",
 	"version": "0.2.0",
-	"description": "PRISMA Intent — marcação semântica no texto: lê e escreve as tags do core como diretivas de texto do CommonMark (:tipo[rótulo]{#id atributo=valor}), conferidas contra o registro de tipos.",
+	"description": "PRISMA Intent — marcação semântica no texto: lê e escreve as tags do core como diretivas de texto do CommonMark (:tipo[rótulo]{#id atributo=valor}) e as partes do documento como diretivas de bloco (:::tipo{#id} até :::), conferidas contra o registro de tipos.",
 	"license": "MIT",
 	"author": {
 		"name": "Sidarta Veloso",
