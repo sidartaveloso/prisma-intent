@@ -1,6 +1,6 @@
 {
 	"name": "@prisma-intent/writing",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "PRISMA Intent — escrita por intenção: o documento declara as partes e o que cada uma promete, a sessão de escrita marca o texto, e a conferência diz, parte por parte, se a intenção foi cumprida.",
 	"license": "MIT",
 	"author": {
