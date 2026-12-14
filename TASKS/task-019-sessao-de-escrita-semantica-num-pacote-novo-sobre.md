@@ -1,6 +1,6 @@
 # 🧩 Task 019 — Sessão de escrita semântica num pacote novo, sobre o registro de tipos
 
-- Status: pending
+- Status: in-progress
 - Type: feat
 - Assignee: sidartaveloso
 
