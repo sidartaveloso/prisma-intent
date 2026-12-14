@@ -14,9 +14,10 @@ const pacote = JSON.parse(readFileSync(join(raiz, "package.json"), "utf8"));
 /**
  * Pacotes que nao sao especializacao: o core, o proprio alias e as ferramentas,
  * que ficam fora do alias para nao levar as dependencias delas a quem instala
- * `prisma-intent` (o `tags` depende do micromark).
+ * `prisma-intent` (o `tags` depende do micromark, e o `writing` depende do
+ * `tags`).
  */
-const FORA_DO_ALIAS = ["core", "prisma-intent", "tags"];
+const FORA_DO_ALIAS = ["core", "prisma-intent", "tags", "writing"];
 
 /** As especializacoes que existem no repositorio, pela pasta. */
 const especializacoes = readdirSync(resolve(raiz, ".."), {
