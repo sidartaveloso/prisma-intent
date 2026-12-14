@@ -23,7 +23,7 @@ Pacote: `.opentask/pacotes/2026-000004-escrita-por-intencao/pacote.md`.
 - [x] (A) O contexto no cursor é um objeto tipado: a pilha de partes, os objetos declarados e o que a parte atual ainda não cumpriu — `ContextoNoCursor`: `pilha`, `objetos`, `falta` e `vedado`
 - [x] (A) Ida e volta com o `@prisma-intent/tags` sem perda — `abrirSessao(modelo, sessao.marcacao())` devolve o mesmo texto, as mesmas tags e as mesmas partes: caso do contrato e `test/operacoes.test.ts`, com 400 sequências sorteadas de 40 operações, reabrindo depois de cada uma
 - [x] (A) Suíte de contrato exportada, rodada contra a implementação do próprio pacote — `casosDoContrato(fabrica)`, 20 casos sem biblioteca de teste; `test/contrato.test.ts` os roda contra `fabricaDeSessao` e confere que acusam uma implementação quebrada
-- [ ] (C) Sidarta Veloso aprova o nome do pacote e os nomes dos dois modos
+- [x] (C) Sidarta Veloso aprova o nome do pacote e os nomes dos dois modos — aprovados em 13/12/2026: `@prisma-intent/writing`, "intenção declarada no modelo" (`no_modelo`) e "intenção declarada no texto" (`no_texto`)
 - [x] (A) Exemplos e testes com dados fictícios, sem domínio de consumidor — um livro com prefácio, dedicatória e capítulos
 - [x] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
 
@@ -38,7 +38,7 @@ Pacote: `.opentask/pacotes/2026-000004-escrita-por-intencao/pacote.md`.
 ## Notes
 Pacote `@prisma-intent/writing`, em `packages/writing`, fora do alias `prisma-intent` (depende do tags, que depende do micromark). O `pnpm verificar:carga` o empacota e carrega. A reserva do nome no npm (`pnpm reservar:npm`, com o 2FA de Sidarta) fica para antes da primeira publicação.
 
-A aprovar (critério C): o nome do pacote, `@prisma-intent/writing`, e os nomes dos dois modos, "intenção declarada no modelo" e "intenção declarada no texto", que no código são `declarada: "no_modelo"` e `declarada: "no_texto"`.
+Aprovados por Sidarta Veloso em 13/12/2026 (critério C): o nome do pacote, `@prisma-intent/writing`, e os nomes dos dois modos, "intenção declarada no modelo" e "intenção declarada no texto", que no código são `declarada: "no_modelo"` e `declarada: "no_texto"`.
 
 Nomes exportados. Funções e constantes: `definirModelo`, `criarSessao`, `abrirSessao`, `fabricaDeSessao`, `ATRIBUTOS_DA_INTENCAO`, `parteDosAtributos`, `atributosDaParte`, `sugerirCom`, `avaliarCom`, `gerarCom` e `casosDoContrato`. Tipos: `ModeloDoDocumento`, `ParteDoModelo`, `SessaoDeEscrita`, `FabricaDeSessao`, `EstadoDaSessao`, `Faixa`, `ChaveDaParte`, `TagNaFaixa`, `ParteNaFaixa`, `DeclaracaoDaParte`, `ParteAEnvolver`, `Sugestao`, `SugestaoRecusada`, `Duvida`, `AlvoDaDuvida`, `Parecer`, `ParecerRegistrado`, `ObjetoDeclarado`, `ResultadoDaOperacao`, `FalhaDaSessao`, `ResultadoDaAbertura`, `FalhaDeAbertura`, `FalhaDaIntencao`, `IntencaoNosAtributos`, `AtributoDaIntencao`, `ConferenciaDaParte`, `DescumprimentoDaParte`, `Prontidao`, `ContextoNoCursor`, `ParteNaPilha`, `Reconhecedor`, `Achado`, `Avaliador`, `PedidoDeParecer`, `Gerador` e `CasoDoContrato`.
 
@@ -47,7 +47,7 @@ Pontos a decidir do pacote 2026-000004, como ficaram:
 - O desfazer guarda o estado inteiro (a proposta).
 - Os atributos da intenção no texto: `natureza`, `motivacao`, `acao`, `sentimento`, `proposito`, `criterio`, `promete`, `veda` e `precondicao`. `promete` e `veda` são listas separadas por espaço, de `tipo` ou `tipo.atributo`. Os cinco primeiros nomes são os aprovados na task-021; os outros quatro são novos.
 
-Escolhas da implementação, a confirmar:
+Escolhas da implementação, aprovadas por Sidarta Veloso em 13/12/2026, com os nomes exportados e os atributos da intenção no texto:
 
 1. A sessão é um valor: a operação devolve a sessão seguinte e não altera a anterior. O contrato é a interface `SessaoDeEscrita`, com métodos.
 2. O estado guarda o texto corrido e as faixas (tags numa lista, partes em árvore). No texto corrido não há quebra de linha entre o texto e a parte; a borda é a faixa da parte.
