@@ -1,3 +1,5 @@
+![PRISMA Intent](docs/banner.png)
+
 # PRISMA Intent
 
 **A typed, structured way to think, build, fix, communicate, provide — and be.**
