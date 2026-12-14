@@ -9,7 +9,7 @@ estrutura_versao: "2"
 regra_devbits_versao: "0.1"
 fonte_oficial: true
 criado_em: 2026-12-13
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 ---
 
 # Escrita por intenção: o documento declara o que cada parte promete e o que cada trecho é
@@ -94,6 +94,10 @@ O pacote novo depende só de `@prisma-intent/core` e `@prisma-intent/tags`. Nenh
 1. Intenção da parte e resultado da conferência no core.
 2. Diretiva de bloco no `@prisma-intent/tags`.
 3. O pacote `@prisma-intent/writing`.
+
+## Evoluções
+
+- **Sobreposição de tags** (task-025, pedida em 2026-12-14): rever "tags por faixa sem sobreposição" para aceitar tag dentro de tag e duas tags no mesmo trecho, com o alcance a decidir na task.
 
 ## Decisões de 2026-12-13 (Sidarta Veloso)
 
