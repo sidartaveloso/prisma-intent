@@ -1,6 +1,6 @@
 # 🧩 Task 020 — Intenção da parte e resultado da conferência no core
 
-- Status: in-progress
+- Status: in-review
 - Type: feat
 - Assignee: sidartaveloso
 
