@@ -1,6 +1,6 @@
 # 🧩 Task 022 — Banner no topo do README da raiz
 
-- Status: in-progress
+- Status: in-review
 - Type: docs
 - Assignee: sidartaveloso
 
