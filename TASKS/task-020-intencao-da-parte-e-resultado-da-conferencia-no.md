@@ -1,6 +1,6 @@
 # 🧩 Task 020 — Intenção da parte e resultado da conferência no core
 
-- Status: in-progress
+- Status: in-review
 - Type: feat
 - Assignee: sidartaveloso
 
@@ -10,17 +10,25 @@ Passo 1 do pacote 2026-000004. Traz ao core a intenção de uma parte de documen
 Pacote: `.opentask/pacotes/2026-000004-escrita-por-intencao/pacote.md`.
 
 ## Acceptance criteria
-- [ ] (A) `IntencaoDaParte` é união discriminada pela natureza: a persuasiva não tem critério de sucesso, a funcional tem, e a troca não compila (teste de tipo)
-- [ ] (A) A informação prometida aponta para tipo e atributo que existem no registro; apontar para o que não existe não compila (teste de tipo)
-- [ ] (A) O resultado da conferência tem três valores: cumprida, não cumprida (com o que falta) e a confirmar (com o porquê)
-- [ ] (A) O core segue sem dependências e sem conhecer especialização (teste)
+- [x] (A) `IntencaoDaParte` é união discriminada pela natureza: a persuasiva não tem critério de sucesso, a funcional tem, e a troca não compila (teste de tipo) — `IntencaoPersuasiva | IntencaoFuncional` em `packages/core/src/parte.ts`; quatro `@ts-expect-error` em `packages/core/test/parte.test.ts`
+- [x] (A) A informação prometida aponta para tipo e atributo que existem no registro; apontar para o que não existe não compila (teste de tipo) — `InformacaoPrometida<TTipos>`, com alcance `tipo` ou `atributo`; tipo de fora, atributo de fora e atributo de outro tipo não compilam
+- [x] (A) O resultado da conferência tem três valores: cumprida, não cumprida (com o que falta) e a confirmar (com o porquê) — `ResultadoDaConferencia<TFalta>`, discriminado por `estado`; `falta` tem ao menos um item
+- [x] (A) O core segue sem dependências e sem conhecer especialização (teste) — `packages/core/test/dependencias.test.ts` passa; `parte.ts` só importa `./tag.ts` e `./utilitarios.ts`
 - [ ] (C) Sidarta Veloso aprova os nomes dos tipos
-- [ ] (A) Exemplos e testes com dados fictícios, sem domínio de consumidor
-- [ ] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
+- [x] (A) Exemplos e testes com dados fictícios, sem domínio de consumidor — um livro com prefácio e dedicatória, nos testes, no README e nos comentários
+- [x] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
 
 ## Tasks
 <!-- [x] feito · [ ] em aberto · [ ] ... — adiado: <razão> para o que se decidiu não fazer -->
-- [ ] Tipos no core e testes de tipo
-- [ ] Changeset e documentação
+- [x] Tipos no core e testes de tipo
+- [x] Changeset e documentação
 
 ## Notes
+Nomes à espera da aprovação do critério (C), todos exportados de `@prisma-intent/core`: `IntencaoDaParte`, `IntencaoPersuasiva`, `IntencaoFuncional`, `InformacaoPrometida`, `PrecondicaoDaParte`, `ParteDeDocumento` e `ResultadoDaConferencia`. Vocabulário dos discriminantes: `natureza` (`persuasiva`, `funcional`), `alcance` (`tipo`, `atributo`), `precondicao` (`dispensada`, `exigida`, com `fatoExterno`) e `estado` (`cumprida`, `nao_cumprida`, `a_confirmar`).
+
+Escolhas a confirmar junto com os nomes:
+
+- A pré-condição é união (`dispensada` ou `exigida` com o fato externo) em vez de campo opcional.
+- A parte não tem identificador nem título: quem declara as partes de um documento (task-019) dá a chave.
+- `ResultadoDaConferencia` recebe o tipo do que falta, com a informação prometida como padrão, para que o parecer de uma intenção persuasiva possa dizer outra coisa.
+- Sentimento, ação, propósito e critério de sucesso são `Redacao`.
