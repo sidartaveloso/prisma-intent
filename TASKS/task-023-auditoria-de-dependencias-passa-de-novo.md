@@ -1,6 +1,6 @@
 # 🧩 Task 023 — Auditoria de dependências passa de novo
 
-- Status: pending
+- Status: in-progress
 - Type: fix
 - Assignee: sidartaveloso
 
