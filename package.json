@@ -14,11 +14,12 @@
 		"url": "https://sidartaveloso.com"
 	},
 	"scripts": {
+		"banner": "rsvg-convert -w 1280 -h 420 docs/banner.svg -o docs/banner.png",
 		"build": "turbo run build",
 		"changeset": "changeset",
 		"dev": "turbo run dev --parallel",
 		"format": "biome format --write .",
-		"lint": "biome check . && pnpm lint:tasks",
+		"lint": "biome check . && pnpm lint:tasks && pnpm verificar:banner",
 		"lint:fix": "biome check --write .",
 		"lint:tasks": "taskin lint",
 		"release": "pnpm build && pnpm verificar:carga && changeset publish",
@@ -26,6 +27,7 @@
 		"taskin": "taskin",
 		"test": "turbo run test",
 		"typecheck": "turbo run typecheck",
+		"verificar:banner": "tsx scripts/verificar-banner.ts",
 		"verificar:carga": "tsx scripts/verificar-carga.ts"
 	},
 	"devDependencies": {
