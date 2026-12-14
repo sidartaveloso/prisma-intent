@@ -1,6 +1,8 @@
 /**
  * Leitura da marcação: texto com diretivas de texto do CommonMark
- * (`:tipo[rótulo]{#id atributo="valor"}`) para trechos do core.
+ * (`:tipo[rótulo]{#id atributo="valor"}`) para trechos do core e, quando há
+ * registro de partes, com diretivas de bloco (`:::tipo{#id}` até `:::`) para
+ * as partes que envolvem esses trechos.
  *
  * A árvore do `mdast-util-from-markdown` diz onde estão as tags, com o nome e
  * os atributos já decodificados. O texto livre entre elas sai da fonte, com os
@@ -16,8 +18,9 @@ import type {
 	TipoDeElemento,
 	Trecho,
 } from "@prisma-intent/core";
-import type { Paragraph, PhrasingContent } from "mdast";
+import type { Paragraph, PhrasingContent, RootContent } from "mdast";
 import {
+	type ContainerDirective,
 	directiveFromMarkdown,
 	type TextDirective,
 } from "mdast-util-directive";
@@ -26,8 +29,11 @@ import { directive } from "micromark-extension-directive";
 import { decodeString } from "micromark-util-decode-string";
 import { NOME_DO_TIPO } from "./nomes.ts";
 import type {
+	Conteudo,
 	FalhaDeMarcacao,
 	Intervalo,
+	ParteLida,
+	ParteNoTexto,
 	Pedaco,
 	PontoNoTexto,
 	ResultadoDaLeitura,
@@ -59,19 +65,44 @@ const DESLIGADAS = [
 ];
 
 /**
- * Da extensão de diretivas, só a de texto. As de folha (`::nome`) e de bloco
- * (`:::nome`) não têm nome de construção, e o `disable` não as alcança: ficam
- * de fora por não serem registradas.
+ * Da extensão de diretivas, a de texto e, quando se leem partes, a de bloco
+ * (`:::nome`). As de folha (`::nome`) e de bloco não têm nome de construção, e
+ * o `disable` não as alcança: ficam de fora por não serem registradas. A de
+ * bloco é a única das duas que é `concrete`.
  */
-const { text: SO_DIRETIVA_DE_TEXTO } = directive();
+const { text: DIRETIVA_DE_TEXTO, flow: DE_FOLHA_E_DE_BLOCO } = directive();
+const DOIS_PONTOS = 58;
+const DIRETIVA_DE_BLOCO = [DE_FOLHA_E_DE_BLOCO?.[DOIS_PONTOS] ?? []]
+	.flat()
+	.filter((construcao) => construcao.concrete === true);
 
-const OPCOES = {
+const OPCOES_SEM_PARTES = {
+	extensions: [{ text: DIRETIVA_DE_TEXTO }, { disable: { null: DESLIGADAS } }],
+	mdastExtensions: [directiveFromMarkdown()],
+};
+
+const OPCOES_COM_PARTES = {
 	extensions: [
-		{ text: SO_DIRETIVA_DE_TEXTO },
+		{
+			text: DIRETIVA_DE_TEXTO,
+			flow: { [DOIS_PONTOS]: DIRETIVA_DE_BLOCO },
+		},
 		{ disable: { null: DESLIGADAS } },
 	],
 	mdastExtensions: [directiveFromMarkdown()],
 };
+
+/** Espaço, tabulação e quebra de linha: o branco que, junto a uma cerca, é marcação. */
+const BRANCO = /[ \t\r\n]/;
+
+/** A linha que só tem a cerca de fechamento. */
+const CERCA_QUE_FECHA = /^[ \t]*(:+)[ \t\r]*$/;
+
+/**
+ * Linha que começa como abertura de parte: `:::` e um nome. A que abre uma
+ * parte está na árvore; a que não abre é recusada.
+ */
+const COMECO_DE_ABERTURA = /^[ \t]*(:{3,}[\p{L}\p{N}].*)$/gmu;
 
 /** Converte deslocamento em linha e coluna. */
 function localizador(texto: string): (deslocamento: number) => PontoNoTexto {
@@ -180,10 +211,27 @@ function conferir(
 			!nua(texto, diretiva(texto, filho as TextDirective)),
 	);
 	if (aninhada) falhas.push({ falha: "tag_no_rotulo", tipo, intervalo });
-	if (!Object.hasOwn(catalogo, tipo))
-		return [...falhas, { falha: "tipo_nao_registrado", tipo, intervalo }];
-	const declarado = catalogo[tipo] as TipoDeElemento;
-	const { id, ...atributos } = d.no.attributes ?? {};
+	return [
+		...falhas,
+		...conferirNoRegistro(tipo, d.no.attributes, catalogo, intervalo),
+	];
+}
+
+/**
+ * Confere o tipo, o id e os atributos de uma diretiva, de texto ou de bloco,
+ * contra o registro dela.
+ */
+function conferirNoRegistro(
+	tipo: string,
+	atributosDaDiretiva: TextDirective["attributes"],
+	registro: RegistroDeTipos,
+	intervalo: Intervalo,
+): FalhaDeMarcacao[] {
+	if (!Object.hasOwn(registro, tipo))
+		return [{ falha: "tipo_nao_registrado", tipo, intervalo }];
+	const falhas: FalhaDeMarcacao[] = [];
+	const declarado = registro[tipo] as TipoDeElemento;
+	const { id, ...atributos } = atributosDaDiretiva ?? {};
 	if (!id) falhas.push({ falha: "id_ausente", tipo, intervalo });
 	const presentes = Object.keys(atributos);
 	for (const atributo of presentes) {
@@ -238,38 +286,94 @@ function conferir(
 	return falhas;
 }
 
+/** O id e os atributos de uma diretiva, como a tag do core os guarda. */
+function idEAtributos(atributosDaDiretiva: TextDirective["attributes"]) {
+	const { id, ...atributos } = atributosDaDiretiva ?? {};
+	return {
+		id: id ?? "",
+		atributos: Object.fromEntries(
+			Object.entries(atributos).map(([nome, valor]) => [nome, valor ?? ""]),
+		),
+	};
+}
+
 /**
  * Lê um texto com tags, conferindo cada uma contra o catálogo.
  *
  * Texto sem tag volta como um trecho só (ou nenhum, se for vazio). Os trechos
- * nunca têm texto vazio nem dois textos seguidos. Uma falha em qualquer tag
- * recusa a leitura inteira, com todas as falhas encontradas.
+ * nunca têm texto vazio nem dois textos seguidos, a não ser com a borda de uma
+ * parte entre eles. Uma falha em qualquer tag ou parte recusa a leitura
+ * inteira, com todas as falhas encontradas, na ordem do texto.
+ *
+ * Com o registro de partes, lê também as partes do documento: a linha
+ * `:::tipo{#id atributo="valor"}` abre a parte e a linha `:::` a fecha. A
+ * parte de fora leva mais dois-pontos que as de dentro. As cercas e o branco
+ * encostado nelas (espaço, tabulação, quebra de linha) são marcação, e não
+ * texto. Sem o registro de partes, `:::tipo` no começo da linha é texto.
  *
  * @example
  * lerMarcacao("Assina :parte[a locadora]{#locadora atributo=\"nome\"}.", tipos)
  * // { resultado: "lido", trechos: ["Assina ", { tipo: "parte", id: "locadora",
- * //   atributos: { atributo: "nome" }, rotulo: "a locadora" }, "."], pedacos: [...] }
+ * //   atributos: { atributo: "nome" }, rotulo: "a locadora" }, "."], pedacos: [...],
+ * //   conteudo: [...], partes: [] }
+ *
+ * @example
+ * lerMarcacao(":::prefacio{#prefacio}\nEscrito por :pessoa[Ana]{#ana}.\n:::", tipos, partes)
+ * // { resultado: "lido", trechos: ["Escrito por ", { tipo: "pessoa", ... }, "."],
+ * //   conteudo: [{ tipo: "prefacio", id: "prefacio", atributos: {},
+ * //     conteudo: ["Escrito por ", { tipo: "pessoa", ... }, "."] }],
+ * //   partes: [{ parte: { tipo: "prefacio", id: "prefacio", atributos: {} },
+ * //     intervalo, interior, pedacos: { inicio: 0, fim: 3 }, partes: [] }], pedacos: [...] }
  */
-export function lerMarcacao<TTipo extends string>(
+export function lerMarcacao<
+	TTipo extends string,
+	TParte extends string = never,
+>(
 	texto: string,
 	catalogo: RegistroDeTipos<TTipo>,
-): ResultadoDaLeitura<Tag<TTipo>> {
-	const arvore = fromMarkdown(texto, OPCOES);
+	partes?: RegistroDeTipos<TParte>,
+): ResultadoDaLeitura<Tag<TTipo>, Tag<TParte>> {
+	type TagLida = Tag<TTipo>;
+	type TipoDeParte = Tag<TParte>;
+	const arvore = fromMarkdown(
+		texto,
+		partes === undefined ? OPCOES_SEM_PARTES : OPCOES_COM_PARTES,
+	);
 	const ponto = localizador(texto);
-	const pedacos: Pedaco<Tag<TTipo>>[] = [];
+	const pedacos: Pedaco<TagLida>[] = [];
 	const falhas: FalhaDeMarcacao[] = [];
+	const aberturas = new Set<number>();
+	/** Onde entram os trechos e as partes que se leem: a raiz ou a parte aberta. */
+	let conteudo: Conteudo<TagLida, TipoDeParte>[] = [];
+	let partesLidas: ParteLida<TipoDeParte>[] = [];
+	const raiz = { conteudo, partesLidas };
 	let cursor = 0;
 
-	const textoAte = (fim: number) => {
-		if (fim > cursor)
-			pedacos.push({
-				trecho: decodeString(texto.slice(cursor, fim)),
-				intervalo: { inicio: ponto(cursor), fim: ponto(fim) },
+	const guardar = (pedaco: Pedaco<TagLida>) => {
+		pedacos.push(pedaco);
+		conteudo.push(pedaco.trecho);
+	};
+
+	/** O texto do cursor até `fim`; antes de uma cerca, sem o branco do fim. */
+	const textoAte = (fim: number, ate: "o_ponto" | "a_cerca" = "o_ponto") => {
+		let limite = fim;
+		if (ate === "a_cerca")
+			while (limite > cursor && BRANCO.test(texto[limite - 1] ?? "")) limite--;
+		if (limite > cursor)
+			guardar({
+				trecho: decodeString(texto.slice(cursor, limite)),
+				intervalo: { inicio: ponto(cursor), fim: ponto(limite) },
 			});
 	};
 
-	for (const paragrafo of arvore.children) {
-		if (paragrafo.type !== "paragraph") continue;
+	/** Depois de uma cerca, o cursor pula o branco. */
+	const pularBranco = (de: number) => {
+		let depois = de;
+		while (depois < texto.length && BRANCO.test(texto[depois] ?? "")) depois++;
+		return depois;
+	};
+
+	const lerTags = (paragrafo: Paragraph) => {
 		for (const no of diretivasDoParagrafo(paragrafo)) {
 			const d = diretiva(texto, no);
 			if (nua(texto, d)) continue;
@@ -279,17 +383,10 @@ export function lerMarcacao<TTipo extends string>(
 			textoAte(d.inicio);
 			cursor = d.fim;
 			if (daTag.length > 0) continue;
-			const { id, ...atributos } = no.attributes ?? {};
-			pedacos.push({
+			guardar({
 				trecho: {
 					tipo: no.name as TTipo,
-					id: id ?? "",
-					atributos: Object.fromEntries(
-						Object.entries(atributos).map(([nome, valor]) => [
-							nome,
-							valor ?? "",
-						]),
-					),
+					...idEAtributos(no.attributes),
 					rotulo: d.rotulo
 						? decodeString(texto.slice(d.rotulo.inicio, d.rotulo.fim))
 						: "",
@@ -297,6 +394,115 @@ export function lerMarcacao<TTipo extends string>(
 				intervalo,
 			});
 		}
+	};
+
+	const lerParte = (no: ContainerDirective, registro: RegistroDeTipos) => {
+		const inicio = no.position?.start.offset ?? 0;
+		const fimDoNo = no.position?.end.offset ?? inicio;
+		aberturas.add(inicio);
+		let doisPontos = 0;
+		while (texto[inicio + doisPontos] === ":") doisPontos++;
+		const quebra = texto.indexOf("\n", inicio);
+		const fimDaLinha = quebra === -1 || quebra > fimDoNo ? fimDoNo : quebra;
+		let fimDaAbertura = fimDaLinha;
+		while (BRANCO.test(texto[fimDaAbertura - 1] ?? "")) fimDaAbertura--;
+		const ultimaLinha = texto.lastIndexOf("\n", fimDoNo - 1) + 1;
+		const cerca = CERCA_QUE_FECHA.exec(texto.slice(ultimaLinha, fimDoNo));
+		const fechada =
+			ultimaLinha > inicio && (cerca?.[1]?.length ?? 0) >= doisPontos;
+		const abertura = { inicio: ponto(inicio), fim: ponto(fimDaAbertura) };
+
+		const tipo = no.name;
+		const [primeiro] = no.children;
+		const rotulo =
+			primeiro?.type === "paragraph" && primeiro.data?.directiveLabel === true
+				? primeiro
+				: undefined;
+		const daParte: FalhaDeMarcacao[] = NOME_DO_TIPO.test(tipo)
+			? conferirNoRegistro(tipo, no.attributes, registro, abertura)
+			: [{ falha: "abertura_malformada", intervalo: abertura }];
+		if (rotulo)
+			daParte.push({ falha: "rotulo_na_parte", tipo, intervalo: abertura });
+		if (!fechada)
+			daParte.push({
+				falha: "parte_sem_fechamento",
+				tipo,
+				intervalo: abertura,
+			});
+		falhas.push(...daParte);
+
+		textoAte(inicio, "a_cerca");
+		cursor = pularBranco(fimDaLinha);
+		const fora = { conteudo, partesLidas };
+		const primeiroPedaco = pedacos.length;
+		conteudo = [];
+		partesLidas = [];
+		lerBlocos(
+			no.children.filter((filho) => filho !== rotulo),
+			registro,
+		);
+		if (fechada) {
+			textoAte(ultimaLinha, "a_cerca");
+			cursor = pularBranco(fimDoNo);
+		} else {
+			textoAte(fimDoNo);
+			cursor = Math.max(cursor, fimDoNo);
+		}
+		const dentro = { conteudo, partesLidas };
+		({ conteudo, partesLidas } = fora);
+		if (daParte.length > 0) return;
+
+		const parte = {
+			tipo: tipo as TParte,
+			...idEAtributos(no.attributes),
+		};
+		conteudo.push({
+			...parte,
+			conteudo: dentro.conteudo,
+		} as ParteNoTexto<TipoDeParte, TagLida>);
+		partesLidas.push({
+			parte,
+			intervalo: { inicio: abertura.inicio, fim: ponto(fimDoNo) },
+			interior: {
+				inicio: ponto(Math.min(fimDaLinha + 1, ultimaLinha)),
+				fim: ponto(ultimaLinha),
+			},
+			pedacos: { inicio: primeiroPedaco, fim: pedacos.length },
+			partes: dentro.partesLidas,
+		});
+	};
+
+	function lerBlocos(
+		blocos: readonly RootContent[],
+		registro: RegistroDeTipos,
+	) {
+		for (const bloco of blocos) {
+			if (bloco.type === "paragraph") lerTags(bloco);
+			else if (bloco.type === "containerDirective") lerParte(bloco, registro);
+		}
+	}
+
+	if (partes === undefined) {
+		for (const paragrafo of arvore.children)
+			if (paragrafo.type === "paragraph") lerTags(paragrafo);
+	} else {
+		lerBlocos(arvore.children, partes as RegistroDeTipos);
+		for (const achado of texto.matchAll(COMECO_DE_ABERTURA)) {
+			const linha = achado[1] ?? "";
+			const inicio = achado.index + achado[0].length - linha.length;
+			if (aberturas.has(inicio)) continue;
+			falhas.push({
+				falha: "abertura_malformada",
+				intervalo: {
+					inicio: ponto(inicio),
+					fim: ponto(inicio + linha.trimEnd().length),
+				},
+			});
+		}
+		falhas.sort(
+			(a, b) =>
+				a.intervalo.inicio.deslocamento - b.intervalo.inicio.deslocamento,
+		);
 	}
 	textoAte(texto.length);
 
@@ -308,7 +514,9 @@ export function lerMarcacao<TTipo extends string>(
 		};
 	return {
 		resultado: "lido",
-		trechos: pedacos.map((pedaco) => pedaco.trecho as Trecho<Tag<TTipo>>),
+		trechos: pedacos.map((pedaco) => pedaco.trecho as Trecho<TagLida>),
 		pedacos,
+		conteudo: raiz.conteudo,
+		partes: raiz.partesLidas,
 	};
 }
