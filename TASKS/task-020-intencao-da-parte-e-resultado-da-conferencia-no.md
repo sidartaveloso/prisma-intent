@@ -15,7 +15,7 @@ Pacote: `.opentask/pacotes/2026-000004-escrita-por-intencao/pacote.md`.
 - [x] (A) A parte declara a informação vedada, que aponta para tipo e atributo do registro como a prometida; vedar o que o registro não tem não compila (teste de tipo) — `InformacaoVedada<TTipos>` e o campo `informacaoVedada` de `ParteDeDocumento`
 - [x] (A) O resultado da conferência tem três valores: cumprida, não cumprida (com o prometido que falta e o vedado que excede) e a confirmar (com o porquê) — `ResultadoDaConferencia<TDescumprimento>`, discriminado por `estado`; `descumprimentos` tem ao menos um `Descumprimento`, de motivo `falta` ou `excede`
 - [x] (A) O core segue sem dependências e sem conhecer especialização (teste) — `packages/core/test/dependencias.test.ts` passa; `parte.ts` só importa `./tag.ts` e `./utilitarios.ts`
-- [ ] (C) Sidarta Veloso aprova os nomes dos tipos
+- [x] (C) Sidarta Veloso aprova os nomes dos tipos — aprovados em 13/12/2026, os dez: os sete primeiros e, depois, `InformacaoDoRegistro`, `InformacaoVedada` e `Descumprimento`
 - [x] (A) Exemplos e testes com dados fictícios, sem domínio de consumidor — um livro com prefácio e dedicatória, nos testes, no README e nos comentários
 - [x] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
 
@@ -25,9 +25,9 @@ Pacote: `.opentask/pacotes/2026-000004-escrita-por-intencao/pacote.md`.
 - [x] Changeset e documentação
 
 ## Notes
-Nomes exportados de `@prisma-intent/core`: `IntencaoDaParte`, `IntencaoPersuasiva`, `IntencaoFuncional`, `InformacaoPrometida`, `PrecondicaoDaParte`, `ParteDeDocumento` e `ResultadoDaConferencia`. Com a informação vedada (decisão 4 do pacote, 13/12/2026) entraram `InformacaoDoRegistro`, `InformacaoVedada` e `Descumprimento`, e o campo `informacaoVedada`; esses esperam a aprovação do critério (C). Vocabulário dos discriminantes: `natureza` (`persuasiva`, `funcional`), `alcance` (`tipo`, `atributo`), `precondicao` (`dispensada`, `exigida`, com `fatoExterno`), `estado` (`cumprida`, `nao_cumprida`, `a_confirmar`) e `descumprimento` (`falta`, `excede`).
+Nomes exportados de `@prisma-intent/core`: `IntencaoDaParte`, `IntencaoPersuasiva`, `IntencaoFuncional`, `InformacaoPrometida`, `PrecondicaoDaParte`, `ParteDeDocumento` e `ResultadoDaConferencia`. Com a informação vedada (decisão 4 do pacote, 13/12/2026) entraram `InformacaoDoRegistro`, `InformacaoVedada` e `Descumprimento`, e o campo `informacaoVedada`. Vocabulário dos discriminantes: `natureza` (`persuasiva`, `funcional`), `alcance` (`tipo`, `atributo`), `precondicao` (`dispensada`, `exigida`, com `fatoExterno`), `estado` (`cumprida`, `nao_cumprida`, `a_confirmar`) e `descumprimento` (`falta`, `excede`).
 
-Escolhas a confirmar junto com os nomes:
+Escolhas da implementação, a confirmar:
 
 - A pré-condição é união (`dispensada` ou `exigida` com o fato externo) em vez de campo opcional.
 - A parte não tem identificador nem título: quem declara as partes de um documento (task-019) dá a chave.
