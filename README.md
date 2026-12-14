@@ -97,6 +97,7 @@ O que o compilador e os validadores já conferem:
 | [`@prisma-intent/sales`](packages/sales) | Estratégia e execução comercial: proposta, escopo, conformidade, preço, cronograma e leitura por leitor. |
 | [`@prisma-intent/funding`](packages/funding) | Validar demanda e financiar um produto antes de produzi-lo: campanha só com o que já foi provado e cada etapa interna decidida por evidência. |
 | [`@prisma-intent/tags`](packages/tags) | Ferramenta, não especialização: lê e escreve as tags do core no texto como diretivas do CommonMark (`:tipo[rótulo]{#id atributo="valor"}`) e as partes do documento como diretivas de bloco (`:::tipo{#id}` até `:::`), conferidas contra o registro de tipos. Fica fora do alias, porque depende do micromark. |
+| [`@prisma-intent/writing`](packages/writing) | Ferramenta, não especialização: a escrita por intenção. O modelo do documento declara as partes e o que cada uma promete, a sessão de escrita marca o texto, e a conferência diz, parte por parte, se a intenção foi cumprida. Depende do core e do `tags`, e fica fora do alias. |
 
 São aplicações de uma mesma abordagem, não produtos sem relação entre si. As
 especializações dependem do core; o core nunca conhece uma especialização, e
