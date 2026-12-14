@@ -1,6 +1,6 @@
 # 🧩 Task 021 — Diretiva de bloco no tags: parte que envolve texto e aceita outra dentro
 
-- Status: pending
+- Status: in-progress
 - Type: feat
 - Assignee: sidartaveloso
 
