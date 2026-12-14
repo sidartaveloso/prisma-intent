@@ -13,7 +13,7 @@ O README da raiz abre sem imagem. Os outros repositórios de Sidarta abrem com u
 - [x] (A) O banner tem fonte versionada (`docs/banner.svg`) e um comando que gera o PNG a partir dela
 - [x] (A) O banner não traz nome, marca ou logotipo de terceiro; o texto é o nome do produto, a frase do README e as óticas por destinatário
 - [x] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
-- [ ] (C) Sidarta Veloso aprova o desenho do banner
+- [x] (C) Sidarta Veloso aprova o desenho do banner — aprovado em 13/12/2026, na versão em que o feixe atravessa o prisma triangular e se espalha em leque, um raio por ótica
 
 ## Tasks
 <!-- [x] feito · [ ] em aberto · [ ] ... — adiado: <razão> para o que se decidiu não fazer -->
