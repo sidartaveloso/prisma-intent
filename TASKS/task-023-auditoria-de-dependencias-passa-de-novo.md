@@ -7,11 +7,15 @@
 ## Description
 A verificação pnpm audit --audit-level high reprova a staging: cross-spawn e ws, dependências transitivas de ferramenta de desenvolvimento, têm falhas altas e uma crítica. Leva as duas às versões corrigidas pelo lockfile, sem mudar o que os pacotes publicam.
 
+## Acceptance criteria
+- [ ] (A) `pnpm audit --audit-level high` sai com código 0
+- [ ] (A) Nenhum `package.json` de pacote publicado muda: a correção fica no lockfile e na configuração do workspace
+- [ ] (A) `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` saem com código 0
+
 ## Tasks
 <!-- [x] feito · [ ] em aberto · [ ] ... — adiado: <razão> para o que se decidiu não fazer -->
-- [ ] Task 1
-- [ ] Task 2
-- [ ] Task 3
+- [ ] Levar `cross-spawn` e `ws` às versões corrigidas
+- [ ] Rodar a auditoria e os gates
 
 ## Notes
-Add any relevant notes or links here.
+As falhas moderadas e baixas (`hono`, `@hono/node-server`, `fast-uri`, `ip-address`) vêm pelo mesmo caminho e não reprovam a verificação, que corta em `high`.
