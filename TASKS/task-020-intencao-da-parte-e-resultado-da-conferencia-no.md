@@ -1,6 +1,6 @@
 # 🧩 Task 020 — Intenção da parte e resultado da conferência no core
 
-- Status: pending
+- Status: in-progress
 - Type: feat
 - Assignee: sidartaveloso
 
