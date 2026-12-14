@@ -54,7 +54,8 @@ Que o documento declare as suas partes, com a intenção de cada uma, e que a co
 ### No core
 
 - A **intenção da parte**: persuasiva (sentimento e ação) ou funcional (propósito, ação e critério de sucesso), com a motivação, a informação que a parte promete carregar (tipos e atributos do registro) e a pré-condição.
-- O **resultado da conferência**: cumprida, não cumprida ou a confirmar. O desconhecido é um valor, como em `Certeza`.
+- A **informação vedada**: o que a parte não pode revelar, apontando para os mesmos tipos e atributos do registro. A vedação é da parte: o dado pode aparecer noutro ponto do documento.
+- O **resultado da conferência**: cumprida, não cumprida (com o prometido que falta e o vedado que apareceu) ou a confirmar. O desconhecido é um valor, como em `Certeza`.
 
 ### No `@prisma-intent/tags`
 
@@ -65,10 +66,11 @@ Que o documento declare as suas partes, com a intenção de cada uma, e que a co
 - **Modelo do documento:** as partes, declaradas de dois modos que se combinam:
   - **no modelo**, por quem constrói a escrita, antes de a pessoa escrever (o documento tem um contrato a cumprir);
   - **no texto**, por quem escreve, abrindo a parte, declarando a intenção e fechando.
-- **Partes dentro de partes.** A intenção da parte interna **soma** à da externa: o contexto leva a pilha inteira, e a conferência de cada parte olha só a promessa dela.
+- **Partes dentro de partes.** A intenção da parte interna **soma** à da externa: o contexto leva a pilha inteira, e a conferência de cada parte olha só a promessa dela. A vedação desce: o que a parte externa não pode revelar, as internas também não podem.
 - **Sessão de escrita:** texto, tags por faixa sem sobreposição, objetos declarados com ficha, sugestões aceitas ou recusadas (a recusa não volta), dúvidas registradas e respondidas, desfazer e refazer. Cada operação devolve o resultado discriminado, feito ou recusado com a falha.
 - **Conferência:**
   - intenção **funcional**: o pacote confere sozinho, contra as tags do texto, e o resultado pode impedir a prontidão;
+  - informação **vedada**: o pacote confere sozinho, do mesmo modo, em parte de qualquer natureza;
   - intenção **persuasiva**: fica a confirmar até um avaliador, pessoa ou modelo de linguagem, dar o parecer, registrado com a procedência (pacote 2026-000002). O parecer aconselha; só impede a prontidão se o modelo do documento disser.
 - **Contexto no cursor:** um objeto tipado com a pilha de partes abertas (da mais ampla à mais interna, cada uma com a intenção), os objetos já declarados e o que a parte atual prometeu e ainda não cumpriu. É o que um gerador de texto recebe.
 - **Portas:** reconhecedor (acha dados no texto), avaliador (dá o parecer de uma intenção) e gerador (propõe texto a partir do contexto) entram como parâmetro. O pacote não traz nenhum e não chama modelo de linguagem.
@@ -80,6 +82,7 @@ Que o documento declare as suas partes, com a intenção de cada uma, e que a co
 - Edição por várias pessoas ao mesmo tempo: quem precisar liga as duas coisas por um adaptador.
 - Reconhecimento de dado de um país (documento, valor, data, número de processo): mora numa biblioteca de objetos de valor; aqui entra só a forma do reconhecedor.
 - Prompt. O pacote entrega objeto; o prompt é de quem consome.
+- Revelar conforme o leitor (a mesma parte mostrar coisas diferentes a cada consumidor) e revelar conforme o momento, além do que a pré-condição já diz.
 - Qualquer domínio: contrato, edital, livro ou lote não entram aqui, a não ser como exemplo fictício.
 
 ## Dependências
@@ -97,6 +100,7 @@ O pacote novo depende só de `@prisma-intent/core` e `@prisma-intent/tags`. Nenh
 1. O pacote mora no PRISMA Intent.
 2. A intenção da parte interna soma à da externa.
 3. O PRISMA Intent não tem componentes de interface; eles ficam numa biblioteca de componentes que depende do pacote.
+4. A parte declara também o que não pode revelar, e a conferência diz o vedado que apareceu ao lado do prometido que falta.
 
 ## Pontos a decidir
 
