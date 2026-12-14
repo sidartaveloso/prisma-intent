@@ -48,6 +48,18 @@ export type {
 export type { Objecao, RespostaEstrategica } from "./objecao.ts";
 export type { ObservacaoDosEfeitos } from "./observacao.ts";
 export type {
+	Descumprimento,
+	InformacaoDoRegistro,
+	InformacaoPrometida,
+	InformacaoVedada,
+	IntencaoDaParte,
+	IntencaoFuncional,
+	IntencaoPersuasiva,
+	ParteDeDocumento,
+	PrecondicaoDaParte,
+	ResultadoDaConferencia,
+} from "./parte.ts";
+export type {
 	Data,
 	DecisaoRegistrada,
 	Premissa,

@@ -26,6 +26,41 @@ export interface Pedaco<TTag extends Tag = Tag> {
 	intervalo: Intervalo;
 }
 
+/**
+ * O que há num texto com partes: um trecho, ou uma parte com o que ela
+ * envolve. Sem partes, é uma lista de trechos.
+ */
+export type Conteudo<TTag extends Tag = Tag, TParte extends Tag = Tag> =
+	| Trecho<TTag>
+	| ParteNoTexto<TParte, TTag>;
+
+/**
+ * A parte dentro de um texto: o tipo, o id e os atributos dela, e o conteúdo
+ * que ela envolve, que aceita outras partes. É para a parte o que `TagNoTexto`
+ * é para a tag: a tag leva o rótulo, a parte leva o conteúdo.
+ */
+export type ParteNoTexto<
+	TParte extends Tag = Tag,
+	TTag extends Tag = Tag,
+> = TParte & { conteudo: readonly Conteudo<TTag, TParte>[] };
+
+/** Uma parte lida: onde está no texto e o que envolve. */
+export interface ParteLida<TParte extends Tag = Tag> {
+	/** O tipo, o id e os atributos, conferidos contra o registro de partes. */
+	parte: TParte;
+	/** Do começo da cerca que abre ao fim da cerca que fecha. */
+	intervalo: Intervalo;
+	/** O que ela envolve: as linhas entre a cerca que abre e a que fecha. */
+	interior: Intervalo;
+	/**
+	 * Os pedaços que ela envolve, os das partes de dentro incluídos: de `inicio`
+	 * até antes de `fim`, em `pedacos` e em `trechos`.
+	 */
+	pedacos: { inicio: number; fim: number };
+	/** As partes diretamente dentro dela, na ordem do texto. */
+	partes: readonly ParteLida<TParte>[];
+}
+
 /** O que a leitura recusa. Cada falha diz onde está. */
 export type FalhaDeMarcacao =
 	/** O catálogo não tem o tipo. Inclui `palavra:palavra` sem espaço, que é tag: escreva `\:`. */
@@ -67,14 +102,37 @@ export type FalhaDeMarcacao =
 			intervalo: Intervalo;
 	  }
 	/** Há uma tag dentro do rótulo de outra; o rótulo é texto. */
-	| { falha: "tag_no_rotulo"; tipo: string; intervalo: Intervalo };
+	| { falha: "tag_no_rotulo"; tipo: string; intervalo: Intervalo }
+	/** A parte abriu (`:::tipo`) e o texto acabou, ou a parte de fora fechou, sem a cerca dela. */
+	| { falha: "parte_sem_fechamento"; tipo: string; intervalo: Intervalo }
+	/** A parte tem rótulo (`:::tipo[rótulo]`); o que ela envolve vai entre as cercas. */
+	| { falha: "rotulo_na_parte"; tipo: string; intervalo: Intervalo }
+	/**
+	 * A linha começa como abertura de parte (`:::` e um nome) e não é uma: os
+	 * atributos não fecharam, ou há texto depois deles.
+	 */
+	| { falha: "abertura_malformada"; intervalo: Intervalo };
 
-/** Resultado da leitura: os trechos e os pedaços, ou as falhas. */
-export type ResultadoDaLeitura<TTag extends Tag = Tag> =
+/**
+ * Resultado da leitura: os trechos, os pedaços, o conteúdo e as partes, ou as
+ * falhas.
+ */
+export type ResultadoDaLeitura<
+	TTag extends Tag = Tag,
+	TParte extends Tag = Tag,
+> =
 	| {
 			resultado: "lido";
+			/** O texto e as tags, na ordem, sem as partes que os envolvem. */
 			trechos: readonly Trecho<TTag>[];
 			/** Os mesmos trechos, na mesma ordem, com o intervalo de cada um. */
 			pedacos: readonly Pedaco<TTag>[];
+			/**
+			 * Os trechos e as partes, cada parte com o que envolve: o que
+			 * `escreverMarcacao` recebe. Sem partes, é igual a `trechos`.
+			 */
+			conteudo: readonly Conteudo<TTag, TParte>[];
+			/** As partes de fora, na ordem do texto, cada uma com as de dentro. */
+			partes: readonly ParteLida<TParte>[];
 	  }
 	| { resultado: "recusado"; falhas: PeloMenosUm<FalhaDeMarcacao> };

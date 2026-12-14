@@ -1,3 +1,5 @@
+![PRISMA Intent](docs/banner.png)
+
 # PRISMA Intent
 
 **A typed, structured way to think, build, fix, communicate, provide — and be.**
@@ -96,7 +98,8 @@ O que o compilador e os validadores já conferem:
 | [`@prisma-intent/educate`](packages/educate) | Educação e aprendizagem, em qualquer idade: o que se quer que alguém aprenda, como se observa que aprendeu, e as histórias, missões e rotinas que levam até lá — separando quem aprende de quem decide e de quem acompanha. |
 | [`@prisma-intent/sales`](packages/sales) | Estratégia e execução comercial: proposta, escopo, conformidade, preço, cronograma e leitura por leitor. |
 | [`@prisma-intent/funding`](packages/funding) | Validar demanda e financiar um produto antes de produzi-lo: campanha só com o que já foi provado e cada etapa interna decidida por evidência. |
-| [`@prisma-intent/tags`](packages/tags) | Ferramenta, não especialização: lê e escreve as tags do core no texto como diretivas do CommonMark (`:tipo[rótulo]{#id atributo="valor"}`), conferidas contra o registro de tipos. Fica fora do alias, porque depende do micromark. |
+| [`@prisma-intent/tags`](packages/tags) | Ferramenta, não especialização: lê e escreve as tags do core no texto como diretivas do CommonMark (`:tipo[rótulo]{#id atributo="valor"}`) e as partes do documento como diretivas de bloco (`:::tipo{#id}` até `:::`), conferidas contra o registro de tipos. Fica fora do alias, porque depende do micromark. |
+| [`@prisma-intent/writing`](packages/writing) | Ferramenta, não especialização: a escrita por intenção. O modelo do documento declara as partes e o que cada uma promete, a sessão de escrita marca o texto, e a conferência diz, parte por parte, se a intenção foi cumprida. Depende do core e do `tags`, e fica fora do alias. |
 
 São aplicações de uma mesma abordagem, não produtos sem relação entre si. As
 especializações dependem do core; o core nunca conhece uma especialização, e
@@ -169,6 +172,26 @@ asdf install       # Node e pnpm nas versões do .tool-versions
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
+
+### Branches
+
+O repositório segue o fluxo de git do taskin, com três branches:
+
+| Branch | O que é | Como se escreve nela |
+| --- | --- | --- |
+| `develop` | Integração, com o histórico do dia a dia. | A branch da task (`feat/task-NNN`, `fix/task-NNN`) entra por merge commit, depois da revisão. |
+| `staging` | O que vai ser lançado: um commit por task. | Promoção: `git cherry-pick -m 1` do merge da task na `develop`, com a mensagem final e a tag `task-NNN`. |
+| `main` | O que foi lançado. É a branch padrão no GitHub. | Lançamento: recebe a `staging` por fast-forward. |
+
+- A `develop` e a `staging` nunca se mesclam uma na outra.
+- Mantenedores não abrem PR: integram na `develop` e só quem lança escreve na
+  `staging` e na `main`. Quem vem de fora abre o PR do próprio fork **para a
+  `develop`**.
+- **O commit de versão volta.** No push da `main`, o changesets abre o PR de
+  versão, e o merge dele grava na `main` as versões e os changelogs. Depois da
+  publicação, a `staging` avança até a `main` por fast-forward e a `main` é
+  mesclada na `develop`. Sem isso, o próximo lançamento não é fast-forward e a
+  `develop` fica com versões antigas.
 
 Tudo neste repositório é público: exemplos e testes usam dados fictícios, e o
 gitleaks confere segredos e dados pessoais em cada commit. Encontrou algo que não
