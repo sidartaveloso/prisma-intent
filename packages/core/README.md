@@ -49,6 +49,9 @@ vocabulário sem devolver dependência para cá.
 | `ObservacaoDosEfeitos` | Como se sabe que cada efeito comportamental desejado aconteceu? |
 | `Premissa`, `DecisaoRegistrada` | Com que valor se trabalha antes de decidir, e quem decidiu? |
 | `Interno`, `ConteudoRenderizavel` | O que nunca chega a uma saída, e como isso se confere? |
+| `Tag`, `RegistroDeTipos` | O que é este trecho do texto? |
+| `ParteDeDocumento`, `IntencaoDaParte` | Para que esta parte do documento existe, e o que ela promete carregar? |
+| `ResultadoDaConferencia` | A parte cumpriu o que prometeu? |
 
 ## Modelagem
 
@@ -63,6 +66,77 @@ Tipagem semântica forte, no espírito de *make impossible states unrepresentabl
 
 O `definirVocabulario` existe para que um termo não seja apenas um valor válido:
 ele carrega nome e definição, e a ontologia fica legível por pessoas e agentes.
+
+## A parte e a intenção dela
+
+A tag diz o que um trecho é. A parte diz para que um pedaço do documento existe
+e como se sabe que cumpriu. A intenção é **persuasiva** (o sentimento e a ação
+que se espera de quem lê) ou **funcional** (o propósito, a ação e um critério de
+sucesso observável); a persuasiva não aceita critério de sucesso e a funcional o
+exige.
+
+```ts
+import {
+	type ParteDeDocumento,
+	type ResultadoDaConferencia,
+	type InformacaoPrometida,
+	registrarTipos,
+} from "@prisma-intent/core";
+
+const tipos = registrarTipos({
+	pessoa: {
+		nome: "Pessoa",
+		descricao: "Quem aparece no livro.",
+		formaDoId: "^[a-z_]+$",
+		declaracao: "exigida",
+		atributos: {
+			papel: {
+				descricao: "O que a pessoa faz no livro.",
+				valores: "enumerados",
+				aceitos: ["autora", "prefaciadora"],
+				presenca: "opcional",
+			},
+		},
+	},
+	data: {
+		nome: "Data",
+		descricao: "O id é a própria data.",
+		formaDoId: "^\\d{4}-\\d{2}-\\d{2}$",
+		declaracao: "dispensada",
+		atributos: {},
+	},
+});
+
+const prefacio: ParteDeDocumento<typeof tipos> = {
+	motivacao: "Quem abre o livro decide aqui se segue lendo.",
+	intencao: {
+		natureza: "funcional",
+		proposito: "Dizer quem escreveu o prefácio e quando.",
+		acao: "Localizar a prefaciadora e a data.",
+		criterioDeSucesso: "A prefaciadora e a data estão marcadas no texto.",
+	},
+	informacao: [
+		{ alcance: "tipo", tipo: "data" },
+		{ alcance: "atributo", tipo: "pessoa", atributo: "papel" },
+		// { alcance: "tipo", tipo: "editora" } não compila: o registro não tem o tipo
+	],
+	precondicao: "exigida",
+	fatoExterno: "Alguém aceitou escrever o prefácio.",
+};
+
+const resultado: ResultadoDaConferencia<InformacaoPrometida<typeof tipos>> = {
+	estado: "nao_cumprida",
+	falta: [{ alcance: "tipo", tipo: "data" }],
+};
+```
+
+A informação prometida aponta para o registro de tipos: um tipo (basta a parte
+ter uma tag dele) ou um atributo que o tipo declara. O resultado da conferência
+tem três valores: `cumprida`; `nao_cumprida`, com o que falta; e `a_confirmar`,
+com o porquê. Como em `Certeza`, o que ainda não se sabe é um valor.
+
+O core traz só a forma. Declarar as partes de um documento e conferir a intenção
+contra o texto é de quem depende dele.
 
 Para **mexer** no core — o que é dele e o que é da especialização, como estender
 sem quebrar, e o que `verificarRegras` não faz — veja [AGENTS.md](AGENTS.md).
