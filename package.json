@@ -31,13 +31,13 @@
 		"verificar:carga": "tsx scripts/verificar-carga.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.5.15",
-		"@changesets/cli": "^3.1.0",
-		"lefthook": "^2.3.2",
+		"@biomejs/biome": "^2.6.11",
+		"@changesets/cli": "^3.2.0",
+		"lefthook": "^2.3.3",
 		"npm": "^11.21.3",
 		"taskin": "^5.3.2",
-		"tsx": "^4.23.15",
-		"turbo": "^2.11.14",
+		"tsx": "^4.23.16",
+		"turbo": "^2.11.17",
 		"typescript": "^6.0.3"
 	}
 }
