@@ -37,6 +37,10 @@
 		"./funding": {
 			"types": "./funding.d.ts",
 			"import": "./funding.js"
+		},
+		"./use-cases": {
+			"types": "./use-cases.d.ts",
+			"import": "./use-cases.js"
 		}
 	},
 	"types": "./index.d.ts",
@@ -52,7 +56,8 @@
 		"@prisma-intent/work": "workspace:*",
 		"@prisma-intent/educate": "workspace:*",
 		"@prisma-intent/sales": "workspace:*",
-		"@prisma-intent/funding": "workspace:*"
+		"@prisma-intent/funding": "workspace:*",
+		"@prisma-intent/use-cases": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "^20.19.43",
